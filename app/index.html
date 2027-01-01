@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>รับส่งงาน</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="รับส่งงาน">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1546c8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1424);--ink:light-dark(#101c33,#eef3ff);--soft:light-dark(#51607a,#a9b7d3);--zone:light-dark(#edf2fd,#18243c);--blue:light-dark(#1546c8,#7ea2ff);--on:light-dark(#fff,#0c1424);--bad:light-dark(#b3261e,#ffab9f);--good:light-dark(#0b6b3a,#6fe0a4);--line:light-dark(#cfd9ee,#2c3b5a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+main,header{max-width:680px;margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px}
+h1{font-size:22px;line-height:1.2;margin:0}h2{font-size:19px;margin:0 0 6px}
+p{margin:0}section{padding:8px 16px 24px}
+button,.btn{font-family:inherit;font-size:18px;font-weight:600;line-height:1.2;min-height:52px;padding:10px 16px;border:2px solid var(--blue);border-radius:10px;background:transparent;color:var(--blue);cursor:pointer;display:flex;align-items:center;justify-content:center;text-align:center}
+.main{background:var(--blue);color:var(--on)}.wide{width:100%}.small{min-height:44px;font-size:16px;padding:6px 12px}
+button:focus-visible,.btn:focus-within,input:focus-visible,select:focus-visible{outline:3px solid #ff8a1f;outline-offset:2px}
+button:disabled{opacity:.45}[hidden]{display:none!important}
+label{display:block;font-size:15px;color:var(--soft)}
+input,select{display:block;width:100%;min-height:50px;margin-top:3px;padding:8px 12px;font-family:inherit;font-size:18px;color:var(--ink);background:var(--bg);border:1px solid var(--soft);border-radius:8px}
+input[type=checkbox]{display:inline-block;width:26px;height:26px;min-height:0;margin:0;accent-color:var(--blue);flex:none}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.check{display:flex;gap:12px;align-items:center;min-height:48px;color:var(--ink);font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.full{grid-column:1/-1}
+.soft{color:var(--soft);font-size:15px}.warn{color:var(--bad);font-weight:600}.ok{color:var(--good);font-weight:600}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;max-width:170px;border:0;border-radius:0;min-height:64px;padding:6px;color:var(--soft);border-top:4px solid transparent}
+nav button[aria-current]{color:var(--blue);border-top-color:var(--blue)}
+.cam{position:relative;background:#0a1220;height:min(80vw,38vh,380px);overflow:hidden;color:#fff;border-radius:10px;margin:10px 0}
+video{width:100%;height:100%;object-fit:cover;display:block}
+.aim{position:absolute;left:50%;top:50%;height:76%;aspect-ratio:1;transform:translate(-50%,-50%);border:4px solid #fff;border-radius:18px;pointer-events:none}
+.cam.hit .aim{border-color:#4be08a;box-shadow:0 0 0 6px #4be08a66}.cam.dup .aim{border-color:#ff8a1f;box-shadow:0 0 0 6px #ff8a1f66}
+.idle{position:absolute;inset:0;display:grid;place-content:center;gap:8px;padding:16px;text-align:center;background:#0a1220}
+.idle button{background:#fff;border-color:#fff;color:#1546c8;font-size:21px;min-height:62px;padding-inline:32px;justify-self:center}
+.msg{padding:12px 14px;background:var(--zone);border-radius:10px;min-height:52px;overflow-wrap:anywhere;margin-bottom:10px}
+.tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;border-block:1px solid var(--line);margin:10px 0}
+.tot div{padding:8px 4px;font-size:14px;color:var(--soft)}.tot b{display:block;font-size:23px;line-height:1.2;color:var(--ink);font-variant-numeric:tabular-nums}
+ul{list-style:none;margin:0;padding:0}li{border-bottom:1px solid var(--line)}
+.item{width:100%;border:0;border-radius:0;color:var(--ink);font-weight:400;justify-content:space-between;text-align:left;gap:12px;padding:10px 0}
+.item b{display:block;overflow-wrap:anywhere}.num{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.group{background:var(--zone);border-radius:12px;padding:14px;margin:12px 0}.group .item{min-height:44px}
+.row{display:flex;gap:10px;margin:10px 0}.row>*{flex:1}
+#entry{position:fixed;inset:0;background:var(--bg);z-index:10;overflow:auto;padding:14px 16px calc(14px + env(safe-area-inset-bottom))}
+#entry>div{max-width:480px;margin:auto}
+.field{display:flex;justify-content:space-between;align-items:baseline;width:100%;margin-top:8px;border-color:var(--line);color:var(--ink);padding:8px 14px}
+.field b{font-size:34px;font-variant-numeric:tabular-nums}.field[aria-pressed=true]{border-color:var(--blue);background:var(--zone)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.pad button{font-size:27px;min-height:58px;color:var(--ink);border-color:var(--line)}
+#paper{display:none}
+.sheet{background:#fff;color:#000;font-size:13px;line-height:1.4}
+.sheet h2{font-size:20px}.sheet .top,.sheet .sign{display:flex;justify-content:space-between;gap:20px}.sheet .meta{display:grid;grid-template-columns:repeat(2,1fr);gap:2px 20px;margin:10px 0}
+.sheet .cols{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;align-items:start}.sheet table{width:100%;border-collapse:collapse}
+.sheet th,.sheet td{border:1px solid #555;padding:2px 5px;text-align:right;overflow-wrap:anywhere}.sheet th:nth-child(2),.sheet td:nth-child(2){text-align:left}
+.sheet .sum{font-size:16px;font-weight:700;margin:12px 0;text-align:right}.sheet .sign{margin-top:44px}.sheet .sign p{flex:1;text-align:center;border-top:1px dotted #000;padding-top:4px}
+@page{size:A4;margin:12mm}
+@media print{body{padding:0}header,main,nav,#entry{display:none!important}#paper{display:block}.sheet{break-after:page}.sheet:last-child{break-after:auto}}
+</style>
+</head>
+<body>
+<header><h1 id="title">รับส่งงาน</h1><button id="sync" class="small">กำลังโหลด…</button></header>
+<main>
+  <section id="vSetup" hidden>
+    <h2>เชื่อมเครื่องนี้กับระบบ</h2>
+    <p class="soft">วางลิงก์ที่ได้จากเมนู ระบบรับส่งงาน ในชีต</p>
+    <input id="link" aria-label="ลิงก์"><button id="useLink" class="main wide" style="margin-top:10px">เชื่อม</button><p id="linkMsg" class="warn"></p>
+  </section>
+
+  <section id="vRec" hidden>
+    <form id="recForm" autocomplete="off">
+      <div class="row"><label class="btn" for="photo"><span id="photoText">ถ่ายรูปใบรับ</span><input id="photo" type="file" accept="image/*"></label></div>
+      <div class="grid">
+        <label class="full">เลขที่ใบรับ<input id="rNo" required></label>
+        <p id="rHint" class="full soft"></p>
+        <label>วันที่รับ<input id="rDate" type="date" required></label>
+        <label>FL<input id="rFl" autocapitalize="characters"></label>
+        <label>SO<input id="rSo" inputmode="numeric"></label>
+        <label>ลูกค้าตามใบส่ง<select id="rCust" required></select></label>
+        <label>เบอร์กอง<input id="rLot" required autocapitalize="characters" list="lots"></label>
+        <label>สี<input id="rColor" required list="colors"></label>
+        <label>จำนวนพับ<input id="rRolls" type="number" inputmode="numeric" min="1" step="1" required></label>
+        <label>หลารวม<input id="rYd" type="number" inputmode="decimal" min="0.01" step="0.01" required></label>
+        <label class="full">น้ำหนักรวม (ไม่มีในใบ เว้นว่าง)<input id="rKg" type="number" inputmode="decimal" min="0" step="0.01"></label>
+        <label class="check full"><input id="rHas" type="checkbox">มีพับตัวอย่าง</label>
+      </div>
+      <div class="grid" id="sampleBox" hidden>
+        <label>กี่พับ<input id="rSn" type="number" inputmode="numeric" min="1" step="1"></label>
+        <label>หลาตัวอย่าง<input id="rSy" type="number" inputmode="decimal" min="0" step="0.01"></label>
+        <label>พับที่ เช่น 2/2, 17/17<input id="rSno"></label>
+        <label>สถานะ<select id="rSt"></select></label>
+      </div>
+      <p id="rMsg" role="status" style="margin:12px 0"></p>
+      <button class="main wide" id="rSave">บันทึกใบรับ</button>
+      <datalist id="lots"></datalist><datalist id="colors"></datalist>
+    </form>
+  </section>
+
+  <section id="vIn" hidden>
+    <label>ใบรับที่กำลังยิง<select id="inRec"></select></label>
+    <div class="tot"><div><b id="tR">0</b><span id="tR2"></span></div><div><b id="tK">0</b><span id="tK2"></span></div><div><b id="tY">0</b><span id="tY2"></span></div></div>
+    <p id="inCheck" role="status"></p>
+  </section>
+  <section id="vOut" hidden><p class="soft">ยิงม้วนที่จะส่ง ระบบแยกใบตาม SO และกองให้</p></section>
+
+  <section id="vScan" hidden>
+    <div class="cam" id="cam"><video id="video" playsinline muted></video><div class="aim"></div><div class="idle" id="idle"><button id="start" disabled>กำลังโหลด…</button><span id="hint">ให้ QR อยู่ในกรอบ</span></div></div>
+    <div class="msg" id="scanMsg" role="status" aria-live="polite">ยังไม่ได้ยิง</div>
+    <div class="row"><button id="typeBtn" class="small">พิมพ์รหัสแทน</button><button id="torch" class="small" hidden>เปิดไฟ</button><button id="stop" class="small" hidden>ปิดกล้อง</button></div>
+    <form id="typeForm" class="row" hidden><input id="typeCode" aria-label="รหัสบนป้าย" autocapitalize="characters"><button class="small main">ใช้รหัสนี้</button></form>
+  </section>
+  <section id="inList" hidden><h2>ม้วนที่ยิงแล้ว</h2><ul id="rolls"></ul></section>
+  <section id="outList" hidden></section>
+
+  <section id="vNotes" hidden><ul id="notes"></ul></section>
+</main>
+
+<div id="entry" role="dialog" aria-modal="true" aria-labelledby="eCode" hidden><div>
+  <p class="soft" id="eTop"></p><p id="eCode" style="font-size:21px;font-weight:700;overflow-wrap:anywhere"></p>
+  <button class="field" id="fKg"><span>น้ำหนัก (Net)</span><b></b></button>
+  <button class="field" id="fYd"><span>หลา</span><b></b></button>
+  <p id="eMsg" class="warn" role="status" style="min-height:26px;margin-top:6px"></p>
+  <div class="pad" id="pad"></div>
+  <button class="main wide" id="eOk"></button>
+  <div class="grid" style="margin-top:12px"><label class="check"><input type="checkbox" id="eS">พับตัวอย่าง</label><label>พับที่ (ไม่ใส่ก็ได้)<input id="eNo"></label></div>
+  <div class="row"><button id="eDel" class="small" hidden>ลบม้วนนี้</button><button id="eCancel" class="small">ยกเลิก</button></div>
+</div></div>
+
+<nav id="nav" hidden><button data-v="Rec">รับใบ</button><button data-v="In">ยิงเข้า</button><button data-v="Out">ยิงออก</button><button data-v="Notes">ใบส่ง</button></nav>
+<div id="paper"></div>
+<script src="zxing-wasm-data.js"></script><script src="zxing-reader.js"></script><script src="app.js"></script>
+</body>
+</html>
