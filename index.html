@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>ทดลองสแกนป้ายผ้า</title>
+<meta name="claude:search" content="หน้าทดลองสแกน QR และบาร์โค้ดบนป้ายผ้าด้วยกล้องมือถือ แสดงข้อความที่อ่านได้ เวลาที่ใช้ เตือนเมื่อยิงม้วนเดิมซ้ำ นับครั้งที่ยิงไม่ติด และคัดลอกผลทดสอบได้ A phone QR and barcode scanner test page with a live camera view and a scan log.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="สแกนผ้า">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1546c8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1424);--ink:light-dark(#101c33,#eef3ff);--soft:light-dark(#51607a,#a9b7d3);--zone:light-dark(#edf2fd,#18243c);--blue:light-dark(#1546c8,#7ea2ff);--on:light-dark(#fff,#0c1424);--bad:light-dark(#b3261e,#ffab9f);--line:light-dark(#cfd9ee,#2c3b5a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+main{max-width:640px;margin:auto}
+h1{font-size:22px;line-height:1.2;margin:0;padding:14px 16px}
+h2{font-size:19px;margin:0}
+button,.btn{font-family:inherit;font-size:18px;font-weight:600;line-height:1.2;min-height:52px;padding:10px 16px;border:2px solid var(--blue);border-radius:10px;background:transparent;color:var(--blue);cursor:pointer;display:flex;align-items:center;justify-content:center;text-align:center}
+.main{background:var(--blue);color:var(--on)}
+button:focus-visible,.btn:focus-within,input:focus-visible{outline:3px solid #ff8a1f;outline-offset:2px}
+button:disabled{opacity:.45}
+[hidden]{display:none!important}
+.cam{position:relative;background:#0a1220;height:min(100vw,54vh,460px);overflow:hidden;color:#fff}
+video{width:100%;height:100%;object-fit:cover;display:block}
+.aim{position:absolute;left:50%;top:50%;height:76%;aspect-ratio:1;max-width:90%;transform:translate(-50%,-50%);border:4px solid #fff;border-radius:18px;pointer-events:none}
+.cam.hit .aim{border-color:#4be08a;box-shadow:0 0 0 6px #4be08a66}.cam.dup .aim{border-color:#ff8a1f;box-shadow:0 0 0 6px #ff8a1f66}
+.idle{position:absolute;inset:0;display:grid;place-content:center;gap:10px;padding:24px;text-align:center;background:#0a1220}
+.idle button{background:#fff;border-color:#fff;color:#1546c8;font-size:21px;min-height:64px;padding-inline:32px;justify-self:center}
+.last{padding:14px 16px;background:var(--zone);min-height:112px}
+.last p{margin:0}.code{font-size:25px;font-weight:700;line-height:1.25;overflow-wrap:anywhere;white-space:pre-wrap}
+.soft{color:var(--soft);font-size:15px}.warn{color:var(--bad);font-weight:600}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px 16px}
+.opt{display:flex;gap:12px;align-items:center;min-height:48px;padding:0 16px}.opt input{width:24px;height:24px;flex:none;accent-color:var(--blue)}
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:12px 0;border-block:1px solid var(--line);text-align:center}
+.sum div{padding:10px 4px;font-size:14px;color:var(--soft)}.sum b{display:block;font-size:26px;line-height:1.2;color:var(--ink)}
+section{padding:8px 16px 28px}
+ol{list-style:none;margin:8px 0 14px;padding:0}li{padding:10px 0;border-bottom:1px solid var(--line)}li b{display:block;overflow-wrap:anywhere;white-space:pre-wrap}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+textarea{width:100%;height:160px;font-family:inherit;font-size:16px;margin-top:10px;background:var(--zone);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px}
+</style>
+</head>
+<body>
+<main>
+<h1>ทดลองสแกนป้ายผ้า</h1>
+<div class="cam" id="cam">
+  <video id="video" playsinline muted></video>
+  <div class="aim"></div>
+  <div class="idle" id="idle"><button id="start" disabled>กำลังโหลด…</button><span id="hint">ให้ QR อยู่ในกรอบ ห่างประมาณหนึ่งคืบ</span></div>
+</div>
+<div class="last" role="status" aria-live="polite"><p class="soft" id="lastLabel">ข้อความที่อ่านได้จะขึ้นตรงนี้</p><p class="code" id="lastCode"></p><p id="lastNote"></p></div>
+<div class="row">
+  <button id="miss">ยิงไม่ติด</button>
+  <label class="btn" for="photo">ใช้รูปถ่ายแทน<input id="photo" type="file" accept="image/*"></label>
+  <button id="torch" hidden>เปิดไฟ</button>
+  <button id="stop" hidden>ปิดกล้อง</button>
+</div>
+<label class="opt"><input type="checkbox" id="bars">อ่านบาร์โค้ดแบบแท่งด้วย</label>
+<section>
+  <div class="sum"><div><b id="nRoll">0</b>ม้วน</div><div><b id="nDup">0</b>ยิงซ้ำ</div><div><b id="nMiss">0</b>ไม่ติด</div><div><b id="nAvg">–</b>วินาที/ม้วน</div></div>
+  <h2>ม้วนที่ยิงแล้ว</h2>
+  <ol id="list"></ol>
+  <button id="copy" class="main" style="width:100%">คัดลอกผลทดสอบ</button>
+  <textarea id="out" readonly hidden aria-label="ผลทดสอบ"></textarea>
+  <div id="clearBox" style="margin-top:10px"><button id="clear" style="width:100%">ล้างรายการ</button>
+  <div class="row" id="sure" hidden style="padding-inline:0"><button id="yes">ล้างเลย</button><button id="no">ไม่ล้าง</button></div></div>
+  <p class="soft">หน้านี้ใช้ทดลองอย่างเดียว รายการเก็บในมือถือเครื่องนี้ ไม่ส่งไปไฟล์1 หรือไฟล์2</p>
+</section>
+</main>
+<script src="zxing-wasm-data.js"></script>
+<script src="zxing-reader.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id), KEY='qrtest1';
+const TWO_D=['QRCode','MicroQRCode','DataMatrix'], BARS=['Code39','Code128','Code93','ITF','EAN-13'];
+let S={rolls:[],dup:0,miss:0};
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&Array.isArray(o.rolls))S=o}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+let stream=null,running=false,seen=new Map(),waitFrom=0,audio=null,flash=0,torchOn=false;
+const canvas=document.createElement('canvas'),cx=canvas.getContext('2d',{willReadFrequently:true});
+
+function draw(){
+  $('nRoll').textContent=S.rolls.length;$('nDup').textContent=S.dup;$('nMiss').textContent=S.miss;
+  const t=S.rolls.map(r=>r.sec).filter(x=>x!=null);
+  $('nAvg').textContent=t.length?(t.reduce((a,b)=>a+b,0)/t.length).toFixed(1):'–';
+  $('list').replaceChildren(...S.rolls.map((r,i)=>{
+    const li=document.createElement('li'),b=document.createElement('b'),s=document.createElement('span');
+    b.textContent=r.text;s.className='soft';s.textContent=`ม้วนที่ ${i+1} · ${r.fmt} · ${r.at}`+(r.sec!=null?` · ${r.sec.toFixed(1)} วินาที`:' · จากรูป');
+    li.append(b,s);return li}).reverse());
+}
+function beep(f,n=1){
+  if(!audio)return;
+  for(let i=0;i<n;i++){const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.16;o.frequency.value=f;g.gain.value=.25;o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.1)}
+}
+function show(label,code,note,warn){$('lastLabel').textContent=label;$('lastCode').textContent=code;$('lastNote').textContent=note;$('lastNote').className=warn?'warn':'soft'}
+function mark(c){$('cam').classList.remove('hit','dup');$('cam').classList.add(c);clearTimeout(flash);flash=setTimeout(()=>$('cam').classList.remove(c),700)}
+function accept(r,live){
+  const now=performance.now(),old=S.rolls.findIndex(x=>x.text===r.text);
+  if(old>=0){S.dup++;show('ม้วนนี้ยิงแล้ว',r.text,`อยู่ในรายการแล้ว เป็นม้วนที่ ${old+1} ไม่นับเพิ่ม`,true);mark('dup');beep(330,2);navigator.vibrate?.([80,60,80])}
+  else{const sec=live?(now-waitFrom)/1000:null;
+    S.rolls.push({text:r.text,fmt:r.format,at:new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}),sec});
+    show('อ่านได้',r.text,`${r.format} · ${[...r.text].length} ตัวอักษร`);mark('hit');beep(1200);navigator.vibrate?.(60)}
+  waitFrom=now;save();draw();
+}
+const opts=()=>({formats:$('bars').checked?[...TWO_D,...BARS]:TWO_D,tryHarder:true,tryRotate:true,tryInvert:false,maxNumberOfSymbols:4});
+const good=a=>a.filter(r=>r.isValid&&r.text);
+function pick(a,w,h){ // the code nearest the middle of the frame
+  const d=r=>{const p=r.position;return Math.hypot((p.topLeft.x+p.bottomRight.x)/2-w/2,(p.topLeft.y+p.bottomRight.y)/2-h/2)};
+  return good(a).sort((x,y)=>d(x)-d(y))[0];
+}
+async function loop(){
+  if(!running)return;
+  const v=$('video');
+  if(v.videoWidth&&!document.hidden){
+    // read only the part of the video that is visible inside the aiming box, with a margin
+    const box=$('cam').getBoundingClientRect(),k=Math.max(box.width/v.videoWidth,box.height/v.videoHeight);
+    const side=Math.min(v.videoWidth,v.videoHeight,box.height*.9/k),n=Math.round(Math.min(side,1000));
+    canvas.width=canvas.height=n;
+    cx.drawImage(v,(v.videoWidth-side)/2,(v.videoHeight-side)/2,side,side,0,0,n,n);
+    try{
+      const r=pick(await ZXingWASM.readBarcodesFromImageData(cx.getImageData(0,0,n,n),opts()),n,n),now=performance.now();
+      if(r&&running){const t=seen.get(r.text);seen.set(r.text,now);if(t==null||now-t>1500)accept(r,true)}
+    }catch(e){show('อ่านภาพไม่สำเร็จ','',String(e.message||e),true)}
+  }
+  setTimeout(loop,80);
+}
+function stop(){running=false;stream?.getTracks().forEach(t=>t.stop());stream=null;$('video').srcObject=null;torchOn=false;$('torch').textContent='เปิดไฟ';$('idle').hidden=false;$('stop').hidden=$('torch').hidden=true;$('start').disabled=false;$('start').textContent='เปิดกล้อง'}
+$('start').onclick=async()=>{
+  try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch{}
+  $('start').disabled=true;$('start').textContent='กำลังเปิด…';
+  try{
+    if(!navigator.mediaDevices?.getUserMedia)throw Object.assign(new Error(),{name:'NotSupported'});
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+    $('video').srcObject=stream;await $('video').play();
+    const tr=stream.getVideoTracks()[0];tr.onended=stop;
+    const cap=tr.getCapabilities?.()||{};
+    if(cap.focusMode?.includes?.('continuous'))tr.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
+    $('torch').hidden=!cap.torch;$('idle').hidden=true;$('stop').hidden=false;
+    running=true;seen.clear();waitFrom=performance.now();loop();
+  }catch(e){
+    stop();
+    $('hint').textContent=e.name==='NotAllowedError'?'กล้องยังไม่ได้รับอนุญาต ถ้าเพิ่งกดอนุญาต ให้กดเปิดกล้องอีกครั้ง ถ้ายังไม่ได้ ให้เปิดสิทธิ์กล้องของเว็บนี้ในตั้งค่าเบราว์เซอร์':e.name==='NotFoundError'?'ไม่พบกล้องในเครื่องนี้ ใช้รูปถ่ายแทนได้':'เปิดกล้องไม่ได้ ('+e.name+') ใช้รูปถ่ายแทนได้';
+  }
+};
+$('stop').onclick=stop;
+$('torch').onclick=async()=>{try{await stream.getVideoTracks()[0].applyConstraints({advanced:[{torch:!torchOn}]});torchOn=!torchOn;$('torch').textContent=torchOn?'ปิดไฟ':'เปิดไฟ'}catch{$('torch').hidden=true}};
+$('miss').onclick=()=>{S.miss++;waitFrom=performance.now();save();draw();show('จดแล้วว่ายิงไม่ติด','','ยิงม้วนต่อไปได้เลย')};
+$('photo').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  show('กำลังอ่านรูป…','','');
+  try{
+    const img=await createImageBitmap(f);let r;
+    for(const m of [1600,3000,900]){ // some sizes read better than others
+      const k=Math.min(1,m/Math.max(img.width,img.height));canvas.width=Math.round(img.width*k);canvas.height=Math.round(img.height*k);
+      cx.drawImage(img,0,0,canvas.width,canvas.height);
+      r=pick(await ZXingWASM.readBarcodesFromImageData(cx.getImageData(0,0,canvas.width,canvas.height),opts()),canvas.width,canvas.height);
+      if(r)break;
+    }
+    r?accept(r,false):show('อ่านรูปนี้ไม่ได้','','ลองถ่ายใกล้ขึ้น ให้ QR ชัดและไม่มีแสงสะท้อน',true);
+  }catch{show('เปิดรูปนี้ไม่ได้','','ลองใช้รูปแบบ JPG',true)}
+};
+$('copy').onclick=async()=>{
+  const t=`ผลทดลองสแกน\nม้วน ${S.rolls.length} · ซ้ำ ${S.dup} · ไม่ติด ${S.miss} · เฉลี่ย ${$('nAvg').textContent} วินาที\n`+S.rolls.map((r,i)=>`${i+1}. [${r.fmt}] ${r.text}${r.sec!=null?' ('+r.sec.toFixed(1)+' วิ)':' (รูป)'}`).join('\n')+`\n${navigator.userAgent}`;
+  try{await navigator.clipboard.writeText(t);$('copy').textContent='คัดลอกแล้ว';setTimeout(()=>$('copy').textContent='คัดลอกผลทดสอบ',1800)}
+  catch{$('out').hidden=false;$('out').value=t;$('out').select()}
+};
+$('clear').onclick=()=>{$('clear').hidden=true;$('sure').hidden=false};
+$('no').onclick=()=>{$('clear').hidden=false;$('sure').hidden=true};
+$('yes').onclick=()=>{S={rolls:[],dup:0,miss:0};seen.clear();waitFrom=performance.now();save();draw();show('ล้างรายการแล้ว','','');$('no').onclick()};
+draw();
+(async()=>{
+  try{
+    const wasmBinary=Uint8Array.from(atob(window.ZXING_WASM_B64),c=>c.charCodeAt(0)).buffer;
+    await ZXingWASM.prepareZXingModule({overrides:{wasmBinary},fireImmediately:true});
+    $('start').disabled=false;$('start').textContent='เปิดกล้อง';
+  }catch(e){$('start').textContent='โหลดไม่สำเร็จ';$('hint').textContent='ลองเปิดหน้านี้ใหม่ ('+(e.message||e)+')'}
+})();
+navigator.serviceWorker?.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
