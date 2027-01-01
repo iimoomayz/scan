@@ -255,7 +255,7 @@ function drawNotes(){
       el('span',{},el('b',{textContent:n.no}),el('span',{className:'soft',textContent:`${thDate(n.date)} · SO ${n.so||'-'} · ${n.lot}`})),el('span',{className:'num',textContent:n.rolls+' พับ'})));
     if(openNote===n.no)li.append(el('div',{className:'group'},el('p',{textContent:`${n.cust} · ${n.color} · ${n.wash}`}),el('p',{textContent:`${f2(n.kg)} กก. · ${f2(n.yd)} หลา`}),
       n.status!=='ออกแล้ว'?el('p',{className:'warn',textContent:'ยังลงไฟล์1 ไม่ครบ'}):null,
-      el('button',{className:'main wide',style:'margin-top:10px',textContent:'พิมพ์ ต้นฉบับ + สำเนา',onclick:()=>printNote(n)})));
+      pdfBox(n)));
     return li;
   }):[el('li',{className:'soft',textContent:'ยังไม่มีใบส่ง'})]));
 }
@@ -271,6 +271,67 @@ function paper(n){
     el('div',{className:'sign'},el('p',{textContent:'ผู้ส่งของ'}),el('p',{textContent:'ผู้รับของ'}))));
 }
 function printNote(n){$('paper').replaceChildren(...paper(n));print()}
+
+/* ใบส่งเป็น PDF: มือถือหลายแบบไม่ยอมเปิดหน้าพิมพ์จากเว็บ จึงทำเป็นไฟล์แล้วส่งให้หน้าแชร์ของเครื่อง */
+const pdfs={}; // เตรียมไฟล์ไว้ก่อนแตะปุ่ม เพราะ iPhone ให้เปิดหน้าแชร์ได้เฉพาะทันทีที่แตะ
+const FONT='"IBM Plex Sans Thai",sans-serif';
+async function pdfFile(n){
+  const a=D.rolls.filter(r=>r.note===n.no),key=JSON.stringify([n,a,D.shop]);
+  if(pdfs[n.no]?.key===key)return pdfs[n.no].file;
+  const late=new Promise(r=>setTimeout(r,4000)); // เน็ตหลุดก็ใช้ตัวหนังสือของเครื่อง
+  await Promise.race([late,Promise.all(['400','700'].map(w=>document.fonts.load(`${w} 27px ${FONT}`,'กA1'))).catch(()=>{})]);
+  const file=new File([pdfBytes(['ต้นฉบับ','สำเนา'].flatMap(c=>sheets(n,a,c)))],n.no+'.pdf',{type:'application/pdf'});
+  pdfs[n.no]={key,file};return file;
+}
+function sheets(n,a,copy){ // A4 ที่ 200 จุดต่อนิ้ว
+  const W=1654,H=2339,M=95,R=W-M,RH=47,two=a.length>12&&!a.some(x=>x.code.length>18),per=27*(two?2:1),pages=Math.max(1,Math.ceil(a.length/per));
+  return Array.from({length:pages},(_,p)=>{
+    const c=el('canvas',{width:W,height:H}),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#000';g.strokeStyle='#555';g.lineWidth=2;
+    const T=(t,x,y,o={})=>{g.font=`${o.b?700:400} ${o.s||27}px ${FONT}`;g.textAlign=o.a||'left';g.fillText(t,x,y,o.w)};
+    T(D.shop.name||'',M,140,{s:42,b:1,w:900});T(D.shop.addr||'',M,190,{w:1050});T(D.shop.tel?'โทร '+D.shop.tel:'',M,230,{w:900});
+    T('ใบส่งของ',R,140,{s:42,b:1,a:'right'});T(copy+(pages>1?`  หน้า ${p+1}/${pages}`:''),R,190,{a:'right'});T('เลขที่ '+n.no,R,230,{a:'right'});T('วันที่ '+thDate(n.date),R,270,{a:'right'});
+    [['ลูกค้า',n.cust],['SO',n.so],['เบอร์กอง',n.lot],['PO',n.fl],['สี',n.color],['วิธีซัก',n.wash],['หมายเหตุ',n.remark]].forEach(([k,v],i)=>{
+      const x=i%2?W/2+12:M,y=335+(i>>1)*43;T(k,x,y,{b:1});const kw=g.measureText(k+' ').width;T(String(v||''),x+kw,y,{w:(i===6?R-M:W/2-M-24)-kw});
+    });
+    const part=a.slice(p*per,p*per+per),rows=two?Math.ceil(part.length/2):part.length,cw=two?(R-M-24)/2:R-M;let y0=505;
+    for(let k=0;k<(two?2:1);k++){
+      const b=two?part.slice(k*rows,k*rows+rows):part,x=M+k*(cw+24),e=[x,x+66,x+cw-250,x+cw-125,x+cw];
+      [['#','รหัสม้วน','กก.','หลา'],...b.map((r,i)=>[p*per+k*rows+i+1,r.code+(r.s?' (ตัวอย่าง)':''),f2(r.kg),f2(r.yd)])].forEach((r,i)=>{
+        const y=y0+i*RH;r.forEach((t,j)=>{g.strokeRect(e[j],y,e[j+1]-e[j],RH);T(String(t),j===1?e[1]+10:e[j+1]-10,y+33,{b:!i,a:j===1?'left':'right',w:e[j+1]-e[j]-20})});
+      });
+    }
+    const y=y0+(rows+1)*RH+60;
+    if(p===pages-1){
+      T(`รวม ${n.rolls} พับ     ${f2(n.kg)} กก.     ${f2(n.yd)} หลา`,R,y,{s:36,b:1,a:'right'});
+      [[M,W/2-12,'ผู้ส่งของ'],[W/2+12,R,'ผู้รับของ']].forEach(([l,r,t])=>{g.setLineDash([4,6]);g.beginPath();g.moveTo(l,y+130);g.lineTo(r,y+130);g.stroke();g.setLineDash([]);T(t,(l+r)/2,y+170,{a:'center'})});
+    }else T('มีต่อหน้าถัดไป',R,y,{a:'right'});
+    return c;
+  });
+}
+function pdfBytes(cs){ // PDF ที่แต่ละหน้าเป็นรูป JPEG เต็มหน้า A4
+  let s='%PDF-1.4\n';const at=[],obj=b=>{at.push(s.length);s+=`${at.length} 0 obj\n${b}\nendobj\n`};
+  obj('<</Type/Catalog/Pages 2 0 R>>');obj(`<</Type/Pages/Count ${cs.length}/Kids[${cs.map((_,i)=>`${3+i*3} 0 R`).join(' ')}]>>`);
+  cs.forEach((c,i)=>{
+    const k=3+i*3,j=atob(c.toDataURL('image/jpeg',.9).split(',')[1]),d='q 595.28 0 0 841.89 0 0 cm /I Do Q';
+    obj(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</I ${k+2} 0 R>>>>/Contents ${k+1} 0 R>>`);
+    obj(`<</Length ${d.length}>>stream\n${d}\nendstream`);
+    obj(`<</Type/XObject/Subtype/Image/Width ${c.width}/Height ${c.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${j.length}>>stream\n${j}\nendstream`);
+  });
+  const x=s.length;s+=`xref\n0 ${at.length+1}\n0000000000 65535 f \n${at.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<</Size ${at.length+1}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`;
+  return Uint8Array.from(s,ch=>ch.charCodeAt(0));
+}
+function pdfBox(n){
+  const touch=matchMedia('(pointer:coarse)').matches,msg=el('p',{className:'warn'}),b=el('button',{className:'main wide',style:'margin-top:10px',textContent:touch?'กำลังเตรียมใบส่ง…':'พิมพ์ ต้นฉบับ + สำเนา',disabled:touch});
+  const a=el('a',{className:'btn wide',style:'margin-top:10px;text-decoration:none',textContent:'เปิดไฟล์ PDF',target:'_blank',hidden:true});
+  if(!touch)b.onclick=()=>printNote(n);
+  pdfFile(n).then(f=>{
+    const url=pdfs[n.no].url??=URL.createObjectURL(f);a.href=url;a.hidden=false;
+    if(!touch)return;
+    const can=!!navigator.canShare?.({files:[f]});b.disabled=false;b.textContent='พิมพ์ / ส่ง PDF';b.hidden=!can;
+    b.onclick=()=>navigator.share({files:[f]}).catch(e=>{if(e.name!=='AbortError')msg.textContent='เปิดหน้าแชร์ไม่ได้ ให้กด "เปิดไฟล์ PDF" แทน'});
+  }).catch(()=>{msg.textContent='สร้าง PDF ไม่สำเร็จ ลองเปิดหน้านี้ใหม่';b.hidden=touch});
+  return el('div',{},b,a,msg);
+}
 
 /* ---------- กล้อง ---------- */
 let stream=null,running=false,audio=null,flash=0,torchOn=false;const seen=new Map();
